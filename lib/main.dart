@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 import 'dart:convert';
 
 const green = Color(0xFF168B72);
@@ -25,7 +26,7 @@ class _TarazAppState extends State<TarazApp> {
       colorScheme: ColorScheme.fromSeed(seedColor: green, brightness: dark ? Brightness.dark : Brightness.light),
       scaffoldBackgroundColor: dark ? const Color(0xFF101A1F) : bg,
       fontFamily: 'Roboto',
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
@@ -87,13 +88,13 @@ class _FinanceHomeState extends State<FinanceHome> {
   int get income => entries.where((e) => e.income).fold(0, (a, e) => a + e.amount);
   int get expense => entries.where((e) => !e.income).fold(0, (a, e) => a + e.amount);
   String fmt(int n) => NumberFormat('#,###', 'en_US').format(n).replaceAllMapped(RegExp(r'\d'), (m) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(m[0]!)]);
-  String date(DateTime d) => fmt(d.year) + '/' + fmt(d.month).padLeft(2, '۰') + '/' + fmt(d.day).padLeft(2, '۰');
+  String date(DateTime d) { final j = Jalali.fromDateTime(d); return fmt(j.year) + '/' + fmt(j.month).padLeft(2, '۰') + '/' + fmt(j.day).padLeft(2, '۰'); }
 
-  Future<void> addEntry() async {
-    final title = TextEditingController();
-    final amount = TextEditingController();
-    bool isIncome = false;
-    String category = 'خرید';
+  Future<void> addEntry({Entry? existing}) async {
+    final title = TextEditingController(text: existing?.title ?? '');
+    final amount = TextEditingController(text: existing?.amount.toString() ?? '');
+    bool isIncome = existing?.income ?? false;
+    String category = existing?.category ?? 'خرید';
     final result = await showModalBottomSheet<Entry>(
       context: context,
       isScrollControlled: true,
@@ -125,7 +126,7 @@ class _FinanceHomeState extends State<FinanceHome> {
             onPressed: () {
               final n = int.tryParse(amount.text.replaceAll(',', ''));
               if (title.text.trim().isEmpty || n == null || n <= 0) return;
-              Navigator.pop(ctx, Entry(DateTime.now().microsecondsSinceEpoch.toString(), title.text.trim(), n, category, isIncome, DateTime.now()));
+              Navigator.pop(ctx, Entry(existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(), title.text.trim(), n, category, isIncome, existing?.date ?? DateTime.now()));
             },
             child: const Text('ذخیره تراکنش'),
           )),
@@ -133,7 +134,7 @@ class _FinanceHomeState extends State<FinanceHome> {
       )),
     );
     title.dispose(); amount.dispose();
-    if (result != null) { setState(() => entries.insert(0, result)); save(); }
+    if (result != null) { setState(() { entries.removeWhere((e) => e.id == result.id); entries.insert(0, result); }); save(); }
   }
 
   @override
@@ -237,7 +238,10 @@ class _FinanceHomeState extends State<FinanceHome> {
         leading: CircleAvatar(backgroundColor: color.withOpacity(.12), child: Icon(e.income ? Icons.south_west : Icons.north_east, color: color)),
         title: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
         subtitle: Text(e.category + ' • ' + date(e.date), style: const TextStyle(fontSize: 10, color: Colors.grey)),
-        trailing: Text((e.income ? '+' : '−') + fmt(e.amount), style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 12)),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text((e.income ? '+' : '−') + fmt(e.amount), style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 12)),
+          PopupMenuButton<String>(onSelected: (v) { if (v == 'edit') addEntry(existing: e); if (v == 'delete') { setState(() => entries.removeWhere((x) => x.id == e.id)); save(); } }, itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('ویرایش')), PopupMenuItem(value: 'delete', child: Text('حذف'))]),
+        ]),
       ),
     );
   }
