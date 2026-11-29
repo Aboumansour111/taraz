@@ -1,0 +1,17 @@
+# فایل‌های تولیدشده فلاتر
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# فایل‌های محیط توسعه
+.idea/
+.vscode/
+*.iml
+
+# فایل‌های سیستم‌عامل
+.DS_Store
+Thumbs.db
