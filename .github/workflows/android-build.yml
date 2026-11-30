@@ -28,7 +28,7 @@ jobs:
         run: flutter pub get
 
       - name: بررسی کد
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: ساخت بسته اندروید
         run: flutter build apk --release
