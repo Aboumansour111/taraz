@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shamsi_date/shamsi_date.dart';
+import 'package:shamsi_date/shamsi_date.dart' as shamsi;
 import 'dart:convert';
 
 const green = Color(0xFF168B72);
@@ -88,7 +88,7 @@ class _FinanceHomeState extends State<FinanceHome> {
   int get income => entries.where((e) => e.income).fold(0, (a, e) => a + e.amount);
   int get expense => entries.where((e) => !e.income).fold(0, (a, e) => a + e.amount);
   String fmt(int n) => NumberFormat('#,###', 'en_US').format(n).replaceAllMapped(RegExp(r'\d'), (m) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(m[0]!)]);
-  String date(DateTime d) { final j = Jalali.fromDateTime(d); return fmt(j.year) + '/' + fmt(j.month).padLeft(2, '۰') + '/' + fmt(j.day).padLeft(2, '۰'); }
+  String date(DateTime d) { final j = shamsi.Jalali.fromDateTime(d); return fmt(j.year) + '/' + fmt(j.month).padLeft(2, '۰') + '/' + fmt(j.day).padLeft(2, '۰'); }
 
   Future<void> addEntry({Entry? existing}) async {
     final title = TextEditingController(text: existing?.title ?? '');
